@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Negocio de Importación</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .input-group label {
+            font-weight: 500;
+            color: #4b5563;
+        }
+        .input-group input, .input-group .output {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+        }
+        .input-group .output {
+            background-color: #e5e7eb;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            color: white;
+            transition: background-color 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-primary { background-color: #2563eb; }
+        .btn-primary:hover { background-color: #1d4ed8; }
+        .btn-secondary { background-color: #4b5563; }
+        .btn-secondary:hover { background-color: #374151; }
+        .btn-active {
+            box-shadow: 0 0 0 3px #60a5fa;
+        }
+        .metric-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: #1e40af;
+        }
+        .metric-label {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Simulador Financiero de Importación</h1>
+            <p class="mt-2 text-gray-600">Modela tu negocio de importación de sillas y analiza su rentabilidad.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Columna de Entradas y Escenarios -->
+            <div class="lg:col-span-1 flex flex-col gap-6">
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Escenarios</h2>
+                    <div id="scenario-buttons" class="flex justify-center gap-2">
+                        <button id="btn-pessimistic" class="btn btn-secondary">Pesimista</button>
+                        <button id="btn-base" class="btn btn-primary btn-active">Base</button>
+                        <button id="btn-optimistic" class="btn btn-secondary">Optimista</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">1. Entradas del Modelo</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="input-group">
+                            <label for="initialCapital">Capital Inicial (USD)</label>
+                            <input type="number" id="initialCapital" value="75000">
+                        </div>
+                        <div class="input-group">
+                            <label for="purchasePrice">Precio Compra FOB (USD/silla)</label>
+                            <input type="number" id="purchasePrice" value="50">
+                        </div>
+                        <div class="input-group">
+                            <label for="shippingCost">Flete Marítimo (USD)</label>
+                            <input type="number" id="shippingCost" value="3000">
+                        </div>
+                        <div class="input-group">
+                            <label for="insuranceCost">Seguro (USD)</label>
+                            <input type="number" id="insuranceCost" value="500">
+                        </div>
+                         <div class="input-group">
+                            <label for="tariffs">Aranceles y Nacionalización (%)</label>
+                            <input type="number" id="tariffs" value="35">
+                        </div>
+                        <div class="input-group">
+                            <label for="localTransport">Transporte a Depósito (USD)</label>
+                            <input type="number" id="localTransport" value="800">
+                        </div>
+                        <div class="input-group md:col-span-2">
+                            <label>Costo Unitario Total (USD)</label>
+                            <div id="totalUnitCost" class="output"></div>
+                        </div>
+                        <div class="input-group">
+                            <label for="sellPrice">Precio Venta (USD)</label>
+                            <input type="number" id="sellPrice" value="150">
+                        </div>
+                         <div class="input-group">
+                            <label>Margen Bruto Esperado (%)</label>
+                            <div id="grossMargin" class="output"></div>
+                        </div>
+                        <div class="input-group">
+                            <label for="initialStock">Stock Inicial (sillas/contenedor)</label>
+                            <input type="number" id="initialStock" value="500">
+                        </div>
+                        <div class="input-group">
+                            <label for="turnover">Rotación Mensual (%)</label>
+                            <input type="number" id="turnover" value="30">
+                        </div>
+                        <div class="input-group md:col-span-2">
+                            <label for="fixedCosts">Costos Fijos Mensuales (USD)</label>
+                            <input type="number" id="fixedCosts" value="5000">
+                        </div>
+                         <div class="input-group">
+                            <label for="partnerAShare">Capital Externo (%)</label>
+                            <input type="number" id="partnerAShare" value="50">
+                        </div>
+                         <div class="input-group">
+                            <label for="partnerBShare">Utilidad Externa (%)</label>
+                            <input type="number" id="partnerBShare" value="50">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna de Salidas, Cálculos y Dashboard -->
+            <div class="lg:col-span-2 flex flex-col gap-6">
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">3. Salidas del Modelo</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="metric-card">
+                            <div id="breakEvenPoint" class="metric-value">0</div>
+                            <div class="metric-label">Punto de Equilibrio (sillas/mes)</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="paybackPeriod" class="metric-value">N/A</div>
+                            <div class="metric-label">Recupero de Capital</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="roi" class="metric-value">0%</div>
+                            <div class="metric-label">Rentabilidad Anual (ROI)</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="netProfit" class="metric-value">$0</div>
+                            <div class="metric-label">Utilidad Neta (12 Meses)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Análisis Comparativo de Inversión</h2>
+                    <p class="text-sm text-gray-500 mb-4">Calcula las ventas necesarias para igualar el rendimiento de otras inversiones con tu capital inicial.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Plazo Fijo -->
+                        <div class="flex flex-col gap-4 p-4 border rounded-lg">
+                            <h3 class="font-semibold text-center text-gray-600">Plazo Fijo</h3>
+                            <div class="input-group">
+                                <label for="plazoFijoRate">Tasa Nominal Anual (%)</label>
+                                <input type="number" id="plazoFijoRate" value="40">
+                            </div>
+                            <div class="text-center">
+                                <div id="requiredSalesPF" class="metric-value text-blue-700">0</div>
+                                <div class="metric-label">Unidades/mes para igualar</div>
+                            </div>
+                        </div>
+                        <!-- Fondo de Inversión -->
+                        <div class="flex flex-col gap-4 p-4 border rounded-lg">
+                            <h3 class="font-semibold text-center text-gray-600">Fondo de Inversión</h3>
+                            <div class="input-group">
+                                <label for="fondoInversionRate">Rendimiento Anual Estimado (%)</label>
+                                <input type="number" id="fondoInversionRate" value="55">
+                            </div>
+                            <div class="text-center">
+                                <div id="requiredSalesFCI" class="metric-value text-blue-700">0</div>
+                                <div class="metric-label">Unidades/mes para igualar</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">4. Dashboard Visual</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                        <div>
+                            <h3 class="font-semibold text-center mb-2">Ventas vs. Stock Mensual</h3>
+                            <canvas id="salesStockChart"></canvas>
+                        </div>
+                         <div>
+                            <h3 class="font-semibold text-center mb-2">Evolución Flujo de Caja</h3>
+                            <canvas id="cashFlowChart"></canvas>
+                        </div>
+                        <div class="md:col-span-2 flex flex-col items-center">
+                             <h3 class="font-semibold text-center mb-2">Distribución de Utilidades</h3>
+                            <div class="w-full max-w-xs">
+                                <canvas id="profitSplitChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">2. Cálculos Mensuales</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left text-gray-500">
+                            <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Concepto</th>
+                                    <!-- Los meses se insertarán dinámicamente aquí -->
+                                </tr>
+                            </thead>
+                            <tbody id="monthly-table-body">
+                                <!-- Las filas de datos se insertarán dinámicamente aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Referencias a elementos del DOM
+            const inputs = {
+                initialCapital: document.getElementById('initialCapital'),
+                purchasePrice: document.getElementById('purchasePrice'),
+                shippingCost: document.getElementById('shippingCost'),
+                insuranceCost: document.getElementById('insuranceCost'),
+                tariffs: document.getElementById('tariffs'),
+                localTransport: document.getElementById('localTransport'),
+                sellPrice: document.getElementById('sellPrice'),
+                initialStock: document.getElementById('initialStock'),
+                turnover: document.getElementById('turnover'),
+                fixedCosts: document.getElementById('fixedCosts'),
+                partnerAShare: document.getElementById('partnerAShare'),
+                partnerBShare: document.getElementById('partnerBShare'),
+                plazoFijoRate: document.getElementById('plazoFijoRate'),
+                fondoInversionRate: document.getElementById('fondoInversionRate'),
+            };
+
+            const outputs = {
+                totalUnitCost: document.getElementById('totalUnitCost'),
+                grossMargin: document.getElementById('grossMargin'),
+                breakEvenPoint: document.getElementById('breakEvenPoint'),
+                paybackPeriod: document.getElementById('paybackPeriod'),
+                roi: document.getElementById('roi'),
+                netProfit: document.getElementById('netProfit'),
+                requiredSalesPF: document.getElementById('requiredSalesPF'),
+                requiredSalesFCI: document.getElementById('requiredSalesFCI'),
+            };
+            
+            const tableBody = document.getElementById('monthly-table-body');
+            const tableHeadRow = document.querySelector('thead tr');
+
+            // Configuración de escenarios
+            const scenarios = {
+                pessimistic: { turnover: 15, sellPrice: 135, shippingCost: 3500, localTransport: 1000 },
+                base: { turnover: 30, sellPrice: 150, shippingCost: 3000, localTransport: 800 },
+                optimistic: { turnover: 45, sellPrice: 165, shippingCost: 2800, localTransport: 700 },
+            };
+
+            // Crear los encabezados de la tabla de meses
+            const monthNames = ['Mes 1', 'Mes 2', 'Mes 3', 'Mes 4', 'Mes 5', 'Mes 6', 'Mes 7', 'Mes 8', 'Mes 9', 'Mes 10', 'Mes 11', 'Mes 12'];
+            monthNames.forEach(month => {
+                const th = document.createElement('th');
+                th.scope = 'col';
+                th.className = 'px-6 py-3 text-right';
+                th.textContent = month;
+                tableHeadRow.appendChild(th);
+            });
+
+            // Formateador de moneda
+            const currencyFormatter = new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+            });
+
+            // Inicialización de Gráficos
+            let salesStockChart, cashFlowChart, profitSplitChart;
+
+            function createCharts() {
+                const chartOptions = {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { position: 'bottom' } }
+                };
+                
+                salesStockChart = new Chart(document.getElementById('salesStockChart'), {
+                    type: 'bar',
+                    data: { labels: monthNames, datasets: [] },
+                    options: { ...chartOptions, scales: { y: { beginAtZero: true } } }
+                });
+
+                cashFlowChart = new Chart(document.getElementById('cashFlowChart'), {
+                    type: 'line',
+                    data: { labels: ['Inicio', ...monthNames], datasets: [] },
+                    options: chartOptions
+                });
+
+                profitSplitChart = new Chart(document.getElementById('profitSplitChart'), {
+                    type: 'doughnut',
+                    data: { labels: ['Capital Externo', 'Utilidad Externa'], datasets: [] },
+                    options: chartOptions
+                });
+            }
+
+            // Función principal de cálculo
+            function calculate() {
+                // 1. Leer valores de entrada
+                const initialCapital = parseFloat(inputs.initialCapital.value) || 0;
+                const purchasePrice = parseFloat(inputs.purchasePrice.value) || 0;
+                const shippingCost = parseFloat(inputs.shippingCost.value) || 0;
+                const insuranceCost = parseFloat(inputs.insuranceCost.value) || 0;
+                const tariffsPercent = parseFloat(inputs.tariffs.value) || 0;
+                const localTransport = parseFloat(inputs.localTransport.value) || 0;
+                const sellPrice = parseFloat(inputs.sellPrice.value) || 0;
+                const initialStock = parseFloat(inputs.initialStock.value) || 0;
+                const turnoverPercent = parseFloat(inputs.turnover.value) || 0;
+                const fixedCosts = parseFloat(inputs.fixedCosts.value) || 0;
+                const partnerAShare = parseFloat(inputs.partnerAShare.value) || 0;
+                const partnerBShare = parseFloat(inputs.partnerBShare.value) || 0;
+                const plazoFijoRate = parseFloat(inputs.plazoFijoRate.value) || 0;
+                const fondoInversionRate = parseFloat(inputs.fondoInversionRate.value) || 0;
+
+                // 2. Calcular valores derivados
+                const logisticCosts = shippingCost + insuranceCost + localTransport;
+                const cifPrice = purchasePrice + (initialStock > 0 ? (logisticCosts / initialStock) : 0);
+                const tariffCost = cifPrice * (tariffsPercent / 100);
+                const totalUnitCost = cifPrice + tariffCost;
+                const grossMargin = sellPrice > 0 ? ((sellPrice - totalUnitCost) / sellPrice) * 100 : 0;
+                
+                outputs.totalUnitCost.textContent = currencyFormatter.format(totalUnitCost);
+                outputs.grossMargin.textContent = grossMargin.toFixed(1) + '%';
+                
+                // 3. Proyecciones mensuales
+                let monthlyData = [];
+                let remainingStock = initialStock;
+                let cumulativeProfit = 0;
+                let cashFlow = [initialCapital - (totalUnitCost * initialStock)];
+
+                for (let i = 0; i < 12; i++) {
+                    const projectedSalesUnits = Math.min(remainingStock, initialStock * (turnoverPercent / 100));
+                    const salesRevenue = projectedSalesUnits * sellPrice;
+                    const costOfSales = projectedSalesUnits * totalUnitCost;
+                    const monthlyGrossMargin = salesRevenue - costOfSales;
+                    const operatingResult = monthlyGrossMargin - fixedCosts;
+                    cumulativeProfit += operatingResult;
+                    
+                    const lastCashFlow = cashFlow[cashFlow.length - 1] || 0;
+                    cashFlow.push(lastCashFlow + salesRevenue - fixedCosts);
+
+                    monthlyData.push({
+                        month: i + 1,
+                        projectedSalesUnits: projectedSalesUnits,
+                        salesRevenue: salesRevenue,
+                        costOfSales: costOfSales,
+                        monthlyGrossMargin: monthlyGrossMargin,
+                        operatingResult: operatingResult,
+                        cumulativeProfit: cumulativeProfit,
+                        partnerADist: operatingResult > 0 ? operatingResult * (partnerAShare / 100) : 0,
+                        partnerBDist: operatingResult > 0 ? operatingResult * (partnerBShare / 100) : 0,
+                    });
+                    
+                    remainingStock -= projectedSalesUnits;
+                }
+                
+                // 4. Calcular salidas finales
+                const unitMargin = sellPrice - totalUnitCost;
+                const breakEvenPoint = unitMargin > 0 ? fixedCosts / unitMargin : Infinity;
+                const totalNetProfit = monthlyData[11].cumulativeProfit;
+                const roi = initialCapital > 0 ? (totalNetProfit / initialCapital) * 100 : 0;
+                
+                let paybackMonth = -1;
+                let cumulativeCashFlowForPayback = initialCapital - (totalUnitCost * initialStock);
+                if (cumulativeCashFlowForPayback >= 0) {
+                   paybackMonth = 0; // Se recupera de inmediato si no hay inversión neta
+                } else {
+                    for(let i=0; i < monthlyData.length; i++) {
+                        cumulativeCashFlowForPayback += monthlyData[i].operatingResult + monthlyData[i].costOfSales;
+                        if (cumulativeCashFlowForPayback >= 0) {
+                            paybackMonth = i + 1;
+                            break;
+                        }
+                    }
+                }
+
+                outputs.breakEvenPoint.textContent = isFinite(breakEvenPoint) ? Math.ceil(breakEvenPoint) : 'N/A';
+                outputs.paybackPeriod.textContent = paybackMonth !== -1 ? `Mes ${paybackMonth}` : '> 12m';
+                outputs.roi.textContent = roi.toFixed(1) + '%';
+                outputs.netProfit.textContent = currencyFormatter.format(totalNetProfit);
+
+                // 5. Calcular análisis comparativo
+                const targetMonthlyProfitPF = (initialCapital * (plazoFijoRate / 100)) / 12;
+                const requiredSalesPF = unitMargin > 0 ? (targetMonthlyProfitPF + fixedCosts) / unitMargin : Infinity;
+                outputs.requiredSalesPF.textContent = isFinite(requiredSalesPF) ? Math.ceil(requiredSalesPF) : 'N/A';
+
+                const targetMonthlyProfitFCI = (initialCapital * (fondoInversionRate / 100)) / 12;
+                const requiredSalesFCI = unitMargin > 0 ? (targetMonthlyProfitFCI + fixedCosts) / unitMargin : Infinity;
+                outputs.requiredSalesFCI.textContent = isFinite(requiredSalesFCI) ? Math.ceil(requiredSalesFCI) : 'N/A';
+
+
+                // 6. Actualizar UI (Tabla y Gráficos)
+                updateTable(monthlyData);
+                updateCharts(monthlyData, cashFlow, totalNetProfit, partnerAShare, partnerBShare);
+            }
+
+            function updateTable(data) {
+                tableBody.innerHTML = '';
+                const concepts = [
+                    { key: 'projectedSalesUnits', label: 'Ventas (unidades)', format: (v) => v.toFixed(0) },
+                    { key: 'salesRevenue', label: 'Ingresos por Ventas', format: currencyFormatter.format },
+                    { key: 'costOfSales', label: 'Costo de Ventas', format: currencyFormatter.format },
+                    { key: 'monthlyGrossMargin', label: 'Margen Bruto Mensual', format: currencyFormatter.format },
+                    { key: 'operatingResult', label: 'Resultado Operativo', format: currencyFormatter.format },
+                    { key: 'cumulativeProfit', label: 'Utilidad Neta Acumulada', format: currencyFormatter.format },
+                    { key: 'partnerADist', label: `Distribución Capital Externo (${inputs.partnerAShare.value}%)`, format: currencyFormatter.format },
+                    { key: 'partnerBDist', label: `Distribución Utilidad Externa (${inputs.partnerBShare.value}%)`, format: currencyFormatter.format },
+                ];
+
+                concepts.forEach(concept => {
+                    const row = document.createElement('tr');
+                    row.className = 'bg-white border-b';
+                    row.innerHTML = `<th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">${concept.label}</th>`;
+                    data.forEach(monthData => {
+                        const cell = document.createElement('td');
+                        cell.className = 'px-6 py-4 text-right';
+                        cell.textContent = concept.format(monthData[concept.key]);
+                        row.appendChild(cell);
+                    });
+                    tableBody.appendChild(row);
+                });
+            }
+            
+            function updateCharts(monthlyData, cashFlowData, totalNetProfit, pAShare, pBShare) {
+                salesStockChart.data.datasets = [
+                    {
+                        label: 'Ventas (unidades)',
+                        data: monthlyData.map(d => d.projectedSalesUnits),
+                        backgroundColor: '#3b82f6',
+                    },
+                    {
+                        label: 'Stock Inicial',
+                        data: Array(12).fill(inputs.initialStock.value),
+                        type: 'line',
+                        borderColor: '#ef4444',
+                        fill: false,
+                        tension: 0.1
+                    }
+                ];
+                salesStockChart.update();
+
+                cashFlowChart.data.datasets = [
+                    {
+                        label: 'Flujo de Caja (USD)',
+                        data: cashFlowData,
+                        borderColor: '#16a34a',
+                        backgroundColor: 'rgba(22, 163, 74, 0.1)',
+                        fill: true,
+                        tension: 0.2
+                    }
+                ];
+                cashFlowChart.update();
+
+                const totalPartnerA = totalNetProfit > 0 ? totalNetProfit * (pAShare / 100) : 0;
+                const totalPartnerB = totalNetProfit > 0 ? totalNetProfit * (pBShare / 100) : 0;
+                profitSplitChart.data.datasets = [{
+                    data: [totalPartnerA, totalPartnerB],
+                    backgroundColor: ['#2563eb', '#f97316'],
+                }];
+                profitSplitChart.update();
+            }
+
+            // Manejador de escenarios
+            function loadScenario(scenarioName) {
+                const scenarioData = scenarios[scenarioName];
+                for (const key in scenarioData) {
+                    const inputElement = Array.from(Object.values(inputs)).find(el => el.id.toLowerCase().includes(key.toLowerCase()));
+                    if (inputElement) {
+                        inputElement.value = scenarioData[key];
+                    }
+                }
+                document.querySelectorAll('#scenario-buttons button').forEach(btn => {
+                   btn.classList.remove('btn-primary', 'btn-active', 'btn-secondary');
+                   if (btn.id.includes(scenarioName)) {
+                       btn.classList.add('btn-primary', 'btn-active');
+                   } else {
+                       btn.classList.add('btn-secondary');
+                   }
+                });
+                calculate();
+            }
+            
+            // Event Listeners
+            Object.values(inputs).forEach(input => input.addEventListener('input', calculate));
+            document.getElementById('btn-pessimistic').addEventListener('click', () => loadScenario('pessimistic'));
+            document.getElementById('btn-base').addEventListener('click', () => loadScenario('base'));
+            document.getElementById('btn-optimistic').addEventListener('click', () => loadScenario('optimistic'));
+            
+            // Carga inicial
+            createCharts();
+            loadScenario('base');
+        });
+    </script>
+</body>
+</html>
+
