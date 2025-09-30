@@ -6,6 +6,8 @@
     <title>Simulador de Negocio de Importación</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -49,6 +51,10 @@
             border: none;
             cursor: pointer;
         }
+        .btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
         .btn-primary { background-color: #2563eb; }
         .btn-primary:hover { background-color: #1d4ed8; }
         .btn-secondary { background-color: #4b5563; }
@@ -73,6 +79,16 @@
             color: #6b7280;
             margin-top: 0.25rem;
         }
+        .recommendation-list li {
+            padding-left: 1.5rem;
+            position: relative;
+        }
+        .recommendation-list li::before {
+            content: '💡';
+            position: absolute;
+            left: 0;
+            top: 2px;
+        }
     </style>
 </head>
 <body class="p-4 md:p-8">
@@ -80,16 +96,17 @@
         <header class="mb-8 text-center">
             <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Simulador Financiero de Importación</h1>
             <p class="mt-2 text-gray-600">Modela tu negocio de importación de sillas y analiza su rentabilidad.</p>
+            <button id="export-btn" class="btn btn-primary mt-4">Exportar a PDF</button>
         </header>
 
         <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Columna de Entradas y Escenarios -->
             <div class="lg:col-span-1 flex flex-col gap-6">
                 <div class="card">
-                    <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Escenarios</h2>
+                    <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">Escenarios Predefinidos</h2>
                     <div id="scenario-buttons" class="flex justify-center gap-2">
                         <button id="btn-pessimistic" class="btn btn-secondary">Pesimista</button>
-                        <button id="btn-base" class="btn btn-primary btn-active">Base</button>
+                        <button id="btn-base" class="btn btn-primary">Base</button>
                         <button id="btn-optimistic" class="btn btn-secondary">Optimista</button>
                     </div>
                 </div>
@@ -99,27 +116,27 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="input-group">
                             <label for="initialCapital">Capital Inicial (USD)</label>
-                            <input type="number" id="initialCapital" value="75000">
+                            <input type="number" id="initialCapital" value="0">
                         </div>
                         <div class="input-group">
                             <label for="purchasePrice">Precio Compra FOB (USD/silla)</label>
-                            <input type="number" id="purchasePrice" value="50">
+                            <input type="number" id="purchasePrice" value="0">
                         </div>
                         <div class="input-group">
                             <label for="shippingCost">Flete Marítimo (USD)</label>
-                            <input type="number" id="shippingCost" value="3000">
+                            <input type="number" id="shippingCost" value="0">
                         </div>
                         <div class="input-group">
                             <label for="insuranceCost">Seguro (USD)</label>
-                            <input type="number" id="insuranceCost" value="500">
+                            <input type="number" id="insuranceCost" value="0">
                         </div>
                          <div class="input-group">
                             <label for="tariffs">Aranceles y Nacionalización (%)</label>
-                            <input type="number" id="tariffs" value="35">
+                            <input type="number" id="tariffs" value="0">
                         </div>
                         <div class="input-group">
                             <label for="localTransport">Transporte a Depósito (USD)</label>
-                            <input type="number" id="localTransport" value="800">
+                            <input type="number" id="localTransport" value="0">
                         </div>
                         <div class="input-group md:col-span-2">
                             <label>Costo Unitario Total (USD)</label>
@@ -127,7 +144,7 @@
                         </div>
                         <div class="input-group">
                             <label for="sellPrice">Precio Venta (USD)</label>
-                            <input type="number" id="sellPrice" value="150">
+                            <input type="number" id="sellPrice" value="0">
                         </div>
                          <div class="input-group">
                             <label>Margen Bruto Esperado (%)</label>
@@ -135,30 +152,30 @@
                         </div>
                         <div class="input-group">
                             <label for="initialStock">Stock Inicial (sillas/contenedor)</label>
-                            <input type="number" id="initialStock" value="500">
+                            <input type="number" id="initialStock" value="0">
                         </div>
                         <div class="input-group">
                             <label for="turnover">Rotación Mensual (%)</label>
-                            <input type="number" id="turnover" value="30">
+                            <input type="number" id="turnover" value="0">
                         </div>
                         <div class="input-group md:col-span-2">
                             <label for="fixedCosts">Costos Fijos Mensuales (USD)</label>
-                            <input type="number" id="fixedCosts" value="5000">
+                            <input type="number" id="fixedCosts" value="0">
                         </div>
                          <div class="input-group">
                             <label for="partnerAShare">Capital Externo (%)</label>
-                            <input type="number" id="partnerAShare" value="50">
+                            <input type="number" id="partnerAShare" value="0">
                         </div>
                          <div class="input-group">
                             <label for="partnerBShare">Utilidad Externa (%)</label>
-                            <input type="number" id="partnerBShare" value="50">
+                            <input type="number" id="partnerBShare" value="0">
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Columna de Salidas, Cálculos y Dashboard -->
-            <div class="lg:col-span-2 flex flex-col gap-6">
+            <div id="export-content" class="lg:col-span-2 flex flex-col gap-6">
                 <div class="card">
                     <h2 class="text-xl font-bold text-gray-700 border-b pb-2 mb-4">3. Salidas del Modelo</h2>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -190,7 +207,7 @@
                             <h3 class="font-semibold text-center text-gray-600">Plazo Fijo</h3>
                             <div class="input-group">
                                 <label for="plazoFijoRate">Tasa Nominal Anual (%)</label>
-                                <input type="number" id="plazoFijoRate" value="40">
+                                <input type="number" id="plazoFijoRate" value="0">
                             </div>
                             <div class="text-center">
                                 <div id="requiredSalesPF" class="metric-value text-blue-700">0</div>
@@ -202,7 +219,7 @@
                             <h3 class="font-semibold text-center text-gray-600">Fondo de Inversión</h3>
                             <div class="input-group">
                                 <label for="fondoInversionRate">Rendimiento Anual Estimado (%)</label>
-                                <input type="number" id="fondoInversionRate" value="55">
+                                <input type="number" id="fondoInversionRate" value="0">
                             </div>
                             <div class="text-center">
                                 <div id="requiredSalesFCI" class="metric-value text-blue-700">0</div>
@@ -248,6 +265,13 @@
                         </table>
                     </div>
                 </div>
+
+                <div class="card bg-blue-50 border border-blue-200">
+                    <h2 class="text-xl font-bold text-blue-800 border-b border-blue-200 pb-2 mb-4">Recomendaciones para la Rentabilidad</h2>
+                    <div id="recommendations-content" class="text-blue-700 space-y-2">
+                        <!-- Las recomendaciones se insertarán dinámicamente aquí -->
+                    </div>
+                </div>
             </div>
         </main>
     </div>
@@ -281,16 +305,18 @@
                 netProfit: document.getElementById('netProfit'),
                 requiredSalesPF: document.getElementById('requiredSalesPF'),
                 requiredSalesFCI: document.getElementById('requiredSalesFCI'),
+                recommendations: document.getElementById('recommendations-content'),
             };
             
             const tableBody = document.getElementById('monthly-table-body');
             const tableHeadRow = document.querySelector('thead tr');
+            const exportBtn = document.getElementById('export-btn');
 
             // Configuración de escenarios
             const scenarios = {
-                pessimistic: { turnover: 15, sellPrice: 135, shippingCost: 3500, localTransport: 1000 },
-                base: { turnover: 30, sellPrice: 150, shippingCost: 3000, localTransport: 800 },
-                optimistic: { turnover: 45, sellPrice: 165, shippingCost: 2800, localTransport: 700 },
+                pessimistic: { initialCapital: 75000, purchasePrice: 55, shippingCost: 3500, insuranceCost: 600, tariffs: 40, localTransport: 1000, sellPrice: 135, initialStock: 500, turnover: 15, fixedCosts: 5500, partnerAShare: 50, partnerBShare: 50, plazoFijoRate: 40, fondoInversionRate: 55 },
+                base: { initialCapital: 75000, purchasePrice: 50, shippingCost: 3000, insuranceCost: 500, tariffs: 35, localTransport: 800, sellPrice: 150, initialStock: 500, turnover: 30, fixedCosts: 5000, partnerAShare: 50, partnerBShare: 50, plazoFijoRate: 40, fondoInversionRate: 55 },
+                optimistic: { initialCapital: 75000, purchasePrice: 48, shippingCost: 2800, insuranceCost: 450, tariffs: 30, localTransport: 700, sellPrice: 165, initialStock: 500, turnover: 45, fixedCosts: 4800, partnerAShare: 50, partnerBShare: 50, plazoFijoRate: 40, fondoInversionRate: 55 },
             };
 
             // Crear los encabezados de la tabla de meses
@@ -318,7 +344,8 @@
                 const chartOptions = {
                     responsive: true,
                     maintainAspectRatio: true,
-                    plugins: { legend: { position: 'bottom' } }
+                    plugins: { legend: { position: 'bottom' } },
+                    animation: false // Desactivar animaciones para una captura de PDF más limpia
                 };
                 
                 salesStockChart = new Chart(document.getElementById('salesStockChart'), {
@@ -403,19 +430,21 @@
                 // 4. Calcular salidas finales
                 const unitMargin = sellPrice - totalUnitCost;
                 const breakEvenPoint = unitMargin > 0 ? fixedCosts / unitMargin : Infinity;
-                const totalNetProfit = monthlyData[11].cumulativeProfit;
+                const totalNetProfit = monthlyData.length > 0 ? monthlyData[11].cumulativeProfit : 0;
                 const roi = initialCapital > 0 ? (totalNetProfit / initialCapital) * 100 : 0;
                 
                 let paybackMonth = -1;
-                let cumulativeCashFlowForPayback = initialCapital - (totalUnitCost * initialStock);
-                if (cumulativeCashFlowForPayback >= 0) {
-                   paybackMonth = 0; // Se recupera de inmediato si no hay inversión neta
-                } else {
-                    for(let i=0; i < monthlyData.length; i++) {
-                        cumulativeCashFlowForPayback += monthlyData[i].operatingResult + monthlyData[i].costOfSales;
-                        if (cumulativeCashFlowForPayback >= 0) {
-                            paybackMonth = i + 1;
-                            break;
+                if (initialCapital > 0) {
+                    let cumulativeCashFlowForPayback = initialCapital - (totalUnitCost * initialStock);
+                    if (cumulativeCashFlowForPayback >= 0) {
+                       paybackMonth = 0;
+                    } else {
+                        for(let i=0; i < monthlyData.length; i++) {
+                            cumulativeCashFlowForPayback += monthlyData[i].operatingResult + monthlyData[i].costOfSales;
+                            if (cumulativeCashFlowForPayback >= 0) {
+                                paybackMonth = i + 1;
+                                break;
+                            }
                         }
                     }
                 }
@@ -435,13 +464,15 @@
                 outputs.requiredSalesFCI.textContent = isFinite(requiredSalesFCI) ? Math.ceil(requiredSalesFCI) : 'N/A';
 
 
-                // 6. Actualizar UI (Tabla y Gráficos)
+                // 6. Actualizar UI
                 updateTable(monthlyData);
                 updateCharts(monthlyData, cashFlow, totalNetProfit, partnerAShare, partnerBShare);
+                updateRecommendations(breakEvenPoint, monthlyData.length > 0 ? monthlyData[0].projectedSalesUnits : 0, unitMargin);
             }
 
             function updateTable(data) {
                 tableBody.innerHTML = '';
+                if (data.length === 0) return;
                 const concepts = [
                     { key: 'projectedSalesUnits', label: 'Ventas (unidades)', format: (v) => v.toFixed(0) },
                     { key: 'salesRevenue', label: 'Ingresos por Ventas', format: currencyFormatter.format },
@@ -506,13 +537,39 @@
                 profitSplitChart.update();
             }
 
+            function updateRecommendations(breakEven, projectedSales, margin) {
+                let html = '';
+                if (margin <= 0 && (parseFloat(inputs.sellPrice.value) > 0 || parseFloat(inputs.fixedCosts.value) > 0)) {
+                    html = `<p class="font-semibold">El precio de venta es igual o menor que el costo por silla.</p>
+                            <ul class="list-disc pl-5 mt-2 space-y-1 recommendation-list">
+                                <li>Para ser rentable, necesitas <strong>aumentar el precio de venta</strong>.</li>
+                                <li>Alternativamente, busca formas de <strong>reducir el costo unitario total</strong> (logística, precio de compra, aranceles).</li>
+                            </ul>`;
+                } else if (!isFinite(breakEven)) {
+                    html = '<p>Ingresa los datos del modelo para generar recomendaciones.</p>';
+                } else if (projectedSales >= breakEven) {
+                    html = `<p class="font-semibold text-green-700">¡Felicitaciones! El negocio es rentable.</p>
+                            <p>Tus ventas proyectadas de <strong>${projectedSales.toFixed(0)} unidades/mes</strong> superan el punto de equilibrio de <strong>${Math.ceil(breakEven)} unidades/mes</strong>.</p>`;
+                } else {
+                    const salesShortfall = breakEven - projectedSales;
+                    html = `<p class="font-semibold">Necesitas vender <strong>${Math.ceil(salesShortfall)}</strong> sillas más por mes para alcanzar la rentabilidad.</p>
+                            <p class="mt-2">Para lograrlo, considera estas acciones:</p>
+                            <ul class="list-disc pl-5 mt-2 space-y-1 recommendation-list">
+                                <li><strong>Aumentar la Rotación Mensual:</strong> Un incremento en el % de rotación te ayudará a vender más unidades del stock existente cada mes.</li>
+                                <li><strong>Reducir los Costos Fijos:</strong> Disminuir gastos como alquiler o publicidad bajará directamente la cantidad de sillas que necesitas vender para cubrir costos.</li>
+                                <li><strong>Aumentar el Precio de Venta:</strong> Un mayor margen por silla significa que necesitas vender menos unidades.</li>
+                                <li><strong>Disminuir el Costo Unitario:</strong> Optimiza la logística, negocia con proveedores o busca aranceles más bajos para mejorar tu margen.</li>
+                            </ul>`;
+                }
+                outputs.recommendations.innerHTML = html;
+            }
+
             // Manejador de escenarios
             function loadScenario(scenarioName) {
                 const scenarioData = scenarios[scenarioName];
                 for (const key in scenarioData) {
-                    const inputElement = Array.from(Object.values(inputs)).find(el => el.id.toLowerCase().includes(key.toLowerCase()));
-                    if (inputElement) {
-                        inputElement.value = scenarioData[key];
+                    if (inputs[key]) {
+                        inputs[key].value = scenarioData[key];
                     }
                 }
                 document.querySelectorAll('#scenario-buttons button').forEach(btn => {
@@ -526,17 +583,49 @@
                 calculate();
             }
             
+            // Función para exportar a PDF
+            function exportToPDF() {
+                const { jsPDF } = window.jspdf;
+                const content = document.getElementById('export-content');
+                const originalButtonText = exportBtn.textContent;
+                exportBtn.textContent = 'Generando...';
+                exportBtn.disabled = true;
+
+                html2canvas(content, { scale: 2, useCORS: true }).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const canvasWidth = canvas.width;
+                    const canvasHeight = canvas.height;
+                    const ratio = canvasWidth / canvasHeight;
+                    const imgWidth = pdfWidth - 20; // Margen de 10mm a cada lado
+                    const imgHeight = imgWidth / ratio;
+                    
+                    pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+                    pdf.save('reporte_simulacion_importacion.pdf');
+                    
+                    exportBtn.textContent = originalButtonText;
+                    exportBtn.disabled = false;
+                }).catch(err => {
+                    console.error("Error al exportar a PDF:", err);
+                    exportBtn.textContent = originalButtonText;
+                    exportBtn.disabled = false;
+                });
+            }
+            
             // Event Listeners
             Object.values(inputs).forEach(input => input.addEventListener('input', calculate));
             document.getElementById('btn-pessimistic').addEventListener('click', () => loadScenario('pessimistic'));
             document.getElementById('btn-base').addEventListener('click', () => loadScenario('base'));
             document.getElementById('btn-optimistic').addEventListener('click', () => loadScenario('optimistic'));
+            exportBtn.addEventListener('click', exportToPDF);
             
             // Carga inicial
             createCharts();
-            loadScenario('base');
+            calculate();
         });
     </script>
 </body>
 </html>
+
 
